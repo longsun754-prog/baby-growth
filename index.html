@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>宝宝生长曲线计算器</title>
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --card: #1a1a1a;
+    --text: #e0e0e0;
+    --sub: #888;
+    --accent: #ff6b9d;
+    --accent2: #4ecdc4;
+    --warn: #ffd93d;
+    --danger: #ff6b6b;
+    --border: #2a2a2a;
+    --tag-bg: #252525;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 16px;
+    line-height: 1.6;
+  }
+  .container { max-width: 480px; margin: 0 auto; }
+
+  .header {
+    text-align: center;
+    padding: 24px 0 20px;
+  }
+  .header .icon { font-size: 48px; margin-bottom: 8px; }
+  .header h1 {
+    font-size: 22px;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--accent2), #5ce0d5);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .header p { color: var(--sub); font-size: 13px; margin-top: 4px; }
+
+  .input-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .input-card label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: #ccc;
+  }
+  .input-card input, .input-card select {
+    width: 100%;
+    background: #252525;
+    border: 1px solid var(--border);
+    color: #fff;
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 16px;
+    outline: none;
+    margin-bottom: 12px;
+    transition: border 0.2s;
+  }
+  .input-card input:focus, .input-card select:focus { border-color: var(--accent2); }
+  .input-card select { appearance: none; cursor: pointer; }
+  .input-row { display: flex; gap: 10px; }
+  .input-row > * { flex: 1; }
+  .btn {
+    width: 100%;
+    background: linear-gradient(135deg, var(--accent2), #2db5a8);
+    color: #fff;
+    border: none;
+    padding: 14px;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    margin-top: 4px;
+  }
+  .btn:active { transform: scale(0.97); }
+
+  .result-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 16px;
+    display: none;
+  }
+  .result-card .big-number {
+    font-size: 42px;
+    font-weight: 800;
+    text-align: center;
+    margin: 8px 0;
+  }
+  .result-card .big-number.good { color: var(--accent2); }
+  .result-card .big-number.warn { color: var(--warn); }
+  .result-card .big-number.danger { color: var(--danger); }
+
+  .percentile-bar {
+    height: 12px;
+    background: #252525;
+    border-radius: 6px;
+    margin: 16px 0 8px;
+    position: relative;
+    overflow: visible;
+  }
+  .percentile-bar .fill { height: 100%; border-radius: 6px; transition: width 0.6s ease; }
+  .percentile-bar .fill.low { background: var(--danger); }
+  .percentile-bar .fill.normal { background: var(--accent2); }
+  .percentile-bar .fill.high { background: var(--warn); }
+  .percentile-bar .marker {
+    position: absolute;
+    top: -4px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 3px solid #fff;
+    transform: translateX(-50%);
+    transition: left 0.6s ease;
+  }
+  .percentile-labels { display: flex; justify-content: space-between; font-size: 10px; color: var(--sub); }
+
+  .metric-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .metric-box {
+    flex: 1;
+    background: var(--tag-bg);
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+  }
+  .metric-box .val { font-size: 20px; font-weight: 700; color: var(--accent2); }
+  .metric-box .lbl { font-size: 11px; color: var(--sub); margin-top: 2px; }
+
+  .assessment {
+    background: rgba(78,205,196,0.1);
+    border: 1px solid rgba(78,205,196,0.2);
+    border-radius: 10px;
+    padding: 14px;
+    margin-top: 12px;
+    font-size: 13px;
+  }
+
+  .tips {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-top: 16px;
+  }
+  .tips h3 { font-size: 14px; margin-bottom: 8px; color: var(--warn); }
+  .tips ul { font-size: 12px; color: var(--sub); padding-left: 18px; }
+  .tips li { margin-bottom: 4px; }
+
+  .tool-nav {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .tool-nav a {
+    font-size: 11px;
+    color: var(--accent);
+    text-decoration: none;
+    background: var(--tag-bg);
+    padding: 6px 12px;
+    border-radius: 20px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="icon">📊</div>
+    <h1>宝宝生长曲线计算器</h1>
+    <p>基于WHO国际标准，科学评估宝宝发育水平</p>
+  </div>
+
+  <div class="input-card">
+    <label>👶 宝宝性别</label>
+    <select id="gender">
+      <option value="boy">男孩 👦</option>
+      <option value="girl">女孩 👧</option>
+    </select>
+    <label>🎂 出生日期</label>
+    <input type="date" id="birthInput">
+    <label>📏 身高（cm）</label>
+    <input type="number" id="height" placeholder="例如：85.5" step="0.1" min="40" max="150">
+    <label>⚖️ 体重（kg）</label>
+    <input type="number" id="weight" placeholder="例如：12.5" step="0.1" min="1" max="60">
+    <label>📐 头围（cm，可选）</label>
+    <input type="number" id="head" placeholder="例如：47.0" step="0.1" min="30" max="60">
+    <button class="btn" onclick="calculate()">📊 计算生长曲线</button>
+  </div>
+
+  <div class="result-card" id="resultCard">
+    <div class="big-number" id="bigNumber">--</div>
+    <div style="text-align:center;color:var(--sub);font-size:12px;" id="levelLabel">评价等级</div>
+
+    <div style="margin-top:16px;">
+      <div style="font-size:12px;color:var(--sub);margin-bottom:4px;">📏 身高百分位</div>
+      <div class="percentile-bar">
+        <div class="fill normal" id="heightFill" style="width:50%;"></div>
+        <div class="marker" id="heightMarker" style="left:50%;background:var(--accent2);"></div>
+      </div>
+      <div class="percentile-labels"><span>3%</span><span>15%</span><span>50%</span><span>85%</span><span>97%</span></div>
+      <div style="text-align:center;font-size:13px;margin-top:2px;" id="heightPct"></div>
+    </div>
+
+    <div style="margin-top:14px;">
+      <div style="font-size:12px;color:var(--sub);margin-bottom:4px;">⚖️ 体重百分位</div>
+      <div class="percentile-bar">
+        <div class="fill normal" id="weightFill" style="width:50%;"></div>
+        <div class="marker" id="weightMarker" style="left:50%;background:var(--accent2);"></div>
+      </div>
+      <div class="percentile-labels"><span>3%</span><span>15%</span><span>50%</span><span>85%</span><span>97%</span></div>
+      <div style="text-align:center;font-size:13px;margin-top:2px;" id="weightPct"></div>
+    </div>
+
+    <div class="metric-row" id="metricsRow"></div>
+    <div class="assessment" id="assessment"></div>
+  </div>
+
+  <div class="tips">
+    <h3>⚠️ 使用说明</h3>
+    <ul>
+      <li>本工具基于 WHO 儿童生长标准（2006）计算</li>
+      <li>适用于 0-5 岁儿童（0-60月龄）</li>
+      <li>3%~97% 之间属于正常范围</li>
+      <li>🟢 绿色=正常范围 | 🟡 黄色=偏矮/偏瘦 | 🔴 红色=需关注</li>
+      <li>生长发育存在个体差异，具体请咨询儿科医生</li>
+    </ul>
+  </div>
+
+</div>
+
+<script>
+// WHO生长标准 LMS参数表（简化版，关键百分位点）
+// [月龄, L, M(中位数), S(变异系数), P3, P15, P50, P85, P97]
+
+const WHO_BOY_HEIGHT = [
+  [0,1,49.8842,0.03795,46.1,47.9,49.9,51.9,53.7],
+  [1,1,54.7244,0.03557,50.8,52.7,54.7,56.8,58.6],
+  [2,1,58.4249,0.03424,54.4,56.4,58.4,60.5,62.4],
+  [3,1,61.4292,0.03328,57.3,59.3,61.4,63.5,65.5],
+  [4,1,63.886,0.03257,59.7,61.7,63.9,66.0,68.0],
+  [5,1,65.9026,0.03204,61.7,63.7,65.9,68.0,70.1],
+  [6,1,67.6236,0.03165,63.3,65.3,67.6,69.8,71.9],
+  [7,1,69.1645,0.03139,64.8,66.8,69.2,71.3,73.5],
+  [8,1,70.5604,0.03124,66.2,68.2,70.6,72.8,75.0],
+  [9,1,71.8237,0.03117,67.5,69.5,71.8,74.0,76.3],
+  [10,1,72.971,0.03118,68.7,70.7,73.0,75.2,77.6],
+  [11,1,74.015,0.03125,69.9,71.9,74.0,76.3,78.6],
+  [12,1,74.9675,0.03137,71.0,72.9,75.0,77.3,79.7],
+  [15,1,78.4486,0.03197,74.1,76.2,78.4,80.8,83.3],
+  [18,1,81.4887,0.03268,76.9,79.0,81.5,84.0,86.6],
+  [21,1,84.1317,0.03347,79.4,81.6,84.1,86.7,89.5],
+  [24,1,86.4516,0.03431,81.7,83.9,86.5,89.2,92.1],
+  [30,1,90.3812,0.03607,85.3,87.6,90.4,93.3,96.5],
+  [36,1,93.7843,0.03782,88.7,91.1,93.8,96.8,100.2],
+  [42,1,96.8213,0.0395,91.4,94.0,96.8,99.9,103.5],
+  [48,1,99.5842,0.04109,94.0,96.7,99.6,102.7,106.6],
+  [54,1,102.131,0.04257,96.5,99.2,102.1,105.3,109.3],
+  [60,1,104.529,0.04394,98.7,101.5,104.5,107.8,112.0]
+];
+
+const WHO_BOY_WEIGHT = [
+  [0,0.3809,3.3464,0.14602,2.4,2.9,3.3,3.9,4.3],
+  [1,0.2671,4.4709,0.13395,3.2,3.8,4.5,5.2,5.8],
+  [2,0.1978,5.5675,0.12385,4.1,4.7,5.6,6.4,7.1],
+  [3,0.1466,6.3762,0.11727,4.8,5.5,6.4,7.3,8.1],
+  [4,0.1118,6.9976,0.11316,5.3,6.1,7.0,8.0,8.9],
+  [5,0.0843,7.5135,0.1108,5.7,6.5,7.5,8.6,9.6],
+  [6,0.0625,7.9563,0.10958,6.0,6.9,8.0,9.1,10.2],
+  [7,0.0441,8.3436,0.10902,6.3,7.2,8.3,9.5,10.6],
+  [8,0.0285,8.6864,0.10882,6.5,7.5,8.7,9.9,11.1],
+  [9,0.0151,8.9974,0.10881,6.8,7.8,9.0,10.3,11.5],
+  [10,0.0037,9.2832,0.10891,7.0,8.0,9.3,10.6,11.9],
+  [11,-0.0061,9.5478,0.10906,7.2,8.2,9.5,10.9,12.2],
+  [12,-0.0145,9.7946,0.10923,7.4,8.5,9.8,11.2,12.6],
+  [15,-0.0413,10.4359,0.10966,7.9,9.0,10.4,12.0,13.5],
+  [18,-0.0575,10.9398,0.11021,8.3,9.5,10.9,12.6,14.2],
+  [21,-0.0669,11.3489,0.11083,8.6,9.9,11.3,13.1,14.8],
+  [24,-0.0722,11.6944,0.1115,8.9,10.1,11.7,13.5,15.3],
+  [30,-0.0759,12.2645,0.11307,9.3,10.7,12.3,14.2,16.1],
+  [36,-0.0751,12.7412,0.11482,9.7,11.1,12.7,14.8,16.8],
+  [42,-0.0724,13.178,0.11655,10.0,11.5,13.2,15.3,17.5],
+  [48,-0.0691,13.5862,0.11816,10.3,11.8,13.6,15.8,18.1],
+  [54,-0.0657,13.9727,0.11961,10.6,12.2,14.0,16.3,18.7],
+  [60,-0.0623,14.3409,0.1209,10.9,12.5,14.3,16.7,19.2]
+];
+
+const WHO_GIRL_HEIGHT = [
+  [0,1,49.1477,0.0379,45.4,47.2,49.1,51.1,52.9],
+  [1,1,53.6872,0.03624,49.8,51.7,53.7,55.7,57.6],
+  [2,1,57.0673,0.03568,53.0,55.0,57.1,59.2,61.1],
+  [3,1,59.8029,0.03531,55.6,57.6,59.8,62.0,64.0],
+  [4,1,62.0899,0.03508,57.8,59.8,62.1,64.4,66.4],
+  [5,1,64.0301,0.03494,59.6,61.7,64.0,66.3,68.5],
+  [6,1,65.7311,0.03489,61.2,63.4,65.7,68.1,70.3],
+  [7,1,67.2873,0.03489,62.7,64.9,67.3,69.7,71.9],
+  [8,1,68.7498,0.03493,64.1,66.3,68.7,71.2,73.5],
+  [9,1,70.1435,0.035,65.4,67.6,70.1,72.6,75.0],
+  [10,1,71.4818,0.0351,66.7,68.9,71.5,74.0,76.4],
+  [11,1,72.771,0.03521,68.0,70.2,72.8,75.3,77.8],
+  [12,1,74.015,0.03535,69.1,71.4,74.0,76.6,79.2],
+  [15,1,77.6672,0.03585,72.6,74.9,77.7,80.4,83.1],
+  [18,1,80.8753,0.03641,75.7,78.1,80.9,83.7,86.5],
+  [21,1,83.6739,0.03701,78.4,80.8,83.7,86.6,89.5],
+  [24,1,86.1436,0.03763,80.7,83.2,86.1,89.2,92.2],
+  [30,1,90.4512,0.0389,84.7,87.4,90.5,93.6,96.8],
+  [36,1,94.1843,0.04011,88.2,91.0,94.2,97.4,100.8],
+  [42,1,97.4468,0.0412,91.3,94.1,97.4,100.8,104.3],
+  [48,1,100.338,0.04217,94.0,96.9,100.3,103.8,107.4],
+  [54,1,102.954,0.04302,96.5,99.5,103.0,106.5,110.3],
+  [60,1,105.381,0.04377,98.8,101.9,105.4,109.0,112.9]
+];
+
+const WHO_GIRL_WEIGHT = [
+  [0,0.3809,3.2322,0.14171,2.3,2.8,3.2,3.7,4.2],
+  [1,0.2386,4.1873,0.13724,3.0,3.6,4.2,4.8,5.5],
+  [2,0.1662,5.1282,0.13,3.8,4.4,5.1,5.9,6.6],
+  [3,0.1176,5.8458,0.12619,4.4,5.1,5.8,6.7,7.5],
+  [4,0.0834,6.4237,0.12402,4.9,5.6,6.4,7.4,8.3],
+  [5,0.0582,6.8985,0.12274,5.3,6.0,6.9,7.9,8.9],
+  [6,0.0392,7.297,0.12204,5.6,6.4,7.3,8.4,9.4],
+  [7,0.0248,7.6422,0.12178,5.9,6.7,7.6,8.8,9.8],
+  [8,0.0137,7.9487,0.12181,6.1,7.0,7.9,9.2,10.3],
+  [9,0.0052,8.2254,0.12199,6.3,7.2,8.2,9.5,10.6],
+  [10,-0.0013,8.48,0.12223,6.5,7.5,8.5,9.8,11.0],
+  [11,-0.0061,8.7192,0.12247,6.7,7.7,8.7,10.1,11.3],
+  [12,-0.0097,8.9481,0.12268,6.9,7.9,8.9,10.4,11.6],
+  [15,-0.0206,9.6015,0.12304,7.4,8.5,9.6,11.2,12.6],
+  [21,-0.0268,10.0889,0.12333,7.8,8.9,10.1,11.8,13.3],
+  [24,-0.0295,10.4014,0.12358,8.0,9.2,10.4,12.1,13.7],
+  [30,-0.0329,10.9144,0.12424,8.4,9.7,10.9,12.8,14.5],
+  [36,-0.0353,11.3774,0.12501,8.8,10.1,11.4,13.3,15.1],
+  [42,-0.0373,11.8342,0.12573,9.1,10.5,11.8,13.8,15.7],
+  [48,-0.0392,12.2878,0.12635,9.5,10.9,12.3,14.4,16.4],
+  [54,-0.0411,12.7392,0.12686,9.8,11.3,12.7,14.9,17.0],
+  [60,-0.0431,13.189,0.12727,10.2,11.7,13.2,15.5,17.7]
+];
+
+const WHO_BOY_HEAD = [
+  [0,1,34.4618,0.03686,31.7,32.9,34.5,36.1,37.3],
+  [3,1,40.5426,0.03391,37.4,38.7,40.5,42.3,43.6],
+  [6,1,43.591,0.03357,40.3,41.7,43.6,45.4,46.9],
+  [12,1,46.3142,0.03384,42.9,44.4,46.3,48.2,49.7],
+  [24,1,48.6163,0.0344,45.1,46.6,48.6,50.6,52.2],
+  [36,1,49.6745,0.0347,46.0,47.6,49.7,51.7,53.4],
+  [48,1,50.3971,0.03482,46.7,48.3,50.4,52.5,54.2],
+  [60,1,50.9467,0.03483,47.2,48.8,50.9,53.1,54.8]
+];
+
+const WHO_GIRL_HEAD = [
+  [0,1,33.8787,0.03496,31.2,32.3,33.9,35.4,36.5],
+  [3,1,39.6274,0.03365,36.6,37.8,39.6,41.4,42.7],
+  [6,1,42.4124,0.03362,39.1,40.4,42.4,44.3,45.7],
+  [12,1,45.1171,0.03416,41.6,43.1,45.1,47.1,48.6],
+  [24,1,47.2669,0.03503,43.6,45.2,47.3,49.4,51.1],
+  [36,1,48.2559,0.03535,44.5,46.1,48.3,50.4,52.2],
+  [48,1,48.9221,0.03533,45.1,46.7,48.9,51.1,53.0],
+  [60,1,49.4461,0.03518,45.6,47.2,49.4,51.7,53.6]
+];
+
+function findClosestMonth(targetMonth) {
+  const months = [0,1,2,3,4,5,6,7,8,9,10,11,12,15,18,21,24,30,36,42,48,54,60];
+  let closest = months[0], minDiff = Math.abs(targetMonth - months[0]);
+  for (const m of months) {
+    const diff = Math.abs(targetMonth - m);
+    if (diff < minDiff) { minDiff = diff; closest = m; }
+  }
+  return months.indexOf(closest);
+}
+
+function calcPercentile(value, table, monthIdx) {
+  const row = table[Math.min(monthIdx, table.length - 1)];
+  const p3 = row[4], p15 = row[5], p50 = row[6], p85 = row[7], p97 = row[8];
+  let pct;
+  if (value <= p3) pct = Math.max(1, (value / p3) * 3);
+  else if (value <= p15) pct = 3 + ((value - p3) / (p15 - p3)) * 12;
+  else if (value <= p50) pct = 15 + ((value - p15) / (p50 - p15)) * 35;
+  else if (value <= p85) pct = 50 + ((value - p50) / (p85 - p50)) * 35;
+  else if (value <= p97) pct = 85 + ((value - p85) / (p97 - p85)) * 12;
+  else pct = Math.min(99, 97 + ((value - p97) / p97) * 2);
+  return { pct: Math.round(pct), p50, level: pct < 3 ? 'danger' : pct < 15 ? 'warn' : pct <= 85 ? 'good' : pct <= 97 ? 'warn' : 'danger' };
+}
+
+function calculate() {
+  const birthVal = document.getElementById('birthInput').value;
+  const height = parseFloat(document.getElementById('height').value);
+  const weight = parseFloat(document.getElementById('weight').value);
+  const head = parseFloat(document.getElementById('head').value);
+  const gender = document.getElementById('gender').value;
+
+  if (!birthVal || !height || !weight) {
+    alert('请填写出生日期、身高和体重 📋');
+    return;
+  }
+
+  const birth = new Date(birthVal + 'T00:00:00');
+  const today = new Date();
+  const monthAge = Math.floor((today - birth) / (1000*60*60*24*30.4375));
+  if (monthAge < 0) { alert('宝宝还没出生呢～👶'); return; }
+  if (monthAge > 60) { alert('本工具适用于0-5岁儿童，宝宝已超过5岁～'); return; }
+
+  const heightTable = gender === 'boy' ? WHO_BOY_HEIGHT : WHO_GIRL_HEIGHT;
+  const weightTable = gender === 'boy' ? WHO_BOY_WEIGHT : WHO_GIRL_WEIGHT;
+  const headTable = gender === 'boy' ? WHO_BOY_HEAD : WHO_GIRL_HEAD;
+
+  const hIdx = findClosestMonth(monthAge);
+  const wIdx = findClosestMonth(monthAge);
+
+  const hResult = calcPercentile(height, heightTable, hIdx);
+  const wResult = calcPercentile(weight, weightTable, wIdx);
+
+  let headResult = null;
+  if (head > 0) {
+    const hdIdx = findClosestMonth(monthAge);
+    headResult = calcPercentile(head, headTable, hdIdx);
+  }
+
+  // Update bars
+  const hBar = document.getElementById('heightFill');
+  const hMarker = document.getElementById('heightMarker');
+  hBar.style.width = hResult.pct + '%';
+  hBar.className = 'fill ' + hResult.level;
+  hMarker.style.left = hResult.pct + '%';
+  hMarker.style.background = hResult.level === 'good' ? 'var(--accent2)' : hResult.level === 'warn' ? 'var(--warn)' : 'var(--danger)';
+  document.getElementById('heightPct').textContent = `位于 ${hResult.pct}% 百分位（中位数：${hResult.p50}cm）`;
+
+  const wBar = document.getElementById('weightFill');
+  const wMarker = document.getElementById('weightMarker');
+  wBar.style.width = wResult.pct + '%';
+  wBar.className = 'fill ' + wResult.level;
+  wMarker.style.left = wResult.pct + '%';
+  wMarker.style.background = wResult.level === 'good' ? 'var(--accent2)' : wResult.level === 'warn' ? 'var(--warn)' : 'var(--danger)';
+  document.getElementById('weightPct').textContent = `位于 ${wResult.pct}% 百分位（中位数：${wResult.p50}kg）`;
+
+  // Big number - overall assessment
+  const levels = [hResult.level, wResult.level];
+  const overall = levels.includes('danger') ? 'danger' : levels.includes('warn') ? 'warn' : 'good';
+  const bigText = overall === 'good' ? '✅ 发育正常' : overall === 'warn' ? '⚠️ 建议关注' : '🔴 需要检查';
+  document.getElementById('bigNumber').textContent = bigText;
+  document.getElementById('bigNumber').className = 'big-number ' + overall;
+  document.getElementById('levelLabel').textContent = overall === 'good' ? '宝宝身高体重均在正常范围' : overall === 'warn' ? '建议定期监测，必要时咨询医生' : '建议尽早咨询儿科/儿童保健科医生';
+
+  // Metric row
+  document.getElementById('metricsRow').innerHTML = `
+    <div class="metric-box"><div class="val">${monthAge}</div><div class="lbl">月龄</div></div>
+    <div class="metric-box"><div class="val">${hResult.pct}%</div><div class="lbl">身高百分位</div></div>
+    <div class="metric-box"><div class="val">${wResult.pct}%</div><div class="lbl">体重百分位</div></div>
+    ${headResult ? `<div class="metric-box"><div class="val">${headResult.pct}%</div><div class="lbl">头围百分位</div></div>` : ''}
+  `;
+
+  // Assessment text
+  let assessText = '';
+  if (overall === 'good') {
+    assessText = '👍 宝宝的生长发育处于正常范围，继续保持良好的喂养和护理习惯即可。';
+  } else if (overall === 'warn') {
+    assessText = '📌 宝宝的生长指标略偏离中位线，但不一定代表有问题。每个宝宝的生长节奏不同，建议：<br>• 持续记录生长数据，观察趋势<br>• 确保均衡营养和充足睡眠<br>• 下次体检时咨询医生';
+  } else {
+    assessText = '🏥 建议尽早咨询儿科医生或儿童保健科，进行专业评估。可能的原因包括：<br>• 营养摄入不足或吸收问题<br>• 遗传因素<br>• 某些需要干预的情况<br>请勿自行判断，以医生专业意见为准。';
+  }
+  document.getElementById('assessment').innerHTML = assessText;
+
+  document.getElementById('resultCard').style.display = 'block';
+  document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth' });
+}
+
+// Auto-fill
+window.addEventListener('DOMContentLoaded', () => {
+  const d = new Date();
+  d.setMonth(d.getMonth() - 12);
+  document.getElementById('birthInput').value = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+});
+</script>
+</body>
+</html>
